@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Udinus Satria Sport Center</title>
+
+<style>
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: #f2f2f2;
+}
+.header {
+  padding: 60px;
+  text-align: center;
+  background: #004aad;
+  color: white;
+}
+.navbar {
+  overflow: hidden;
+  background-color: #333;
+}
+.navbar a {
+  float: left;
+  color: white;
+  padding: 14px 20px;
+  text-decoration: none;
+}
+.navbar a.right { float: right; }
+.navbar a:hover { background: #ddd; color: black; }
+
+main {
+  max-width: 900px;
+  margin: 2rem auto;
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+}
+
+label { font-weight: bold; margin-top: 1rem; display: block; }
+input, select, textarea {
+  width: 100%; padding: 0.5rem; margin-top: 0.5rem;
+}
+button {
+  margin-top: 1rem;
+  padding: 0.6rem;
+  background: #004aad;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+button:hover { background: #003080; }
+
+.hidden { display: none; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 2rem;
+}
+th, td {
+  border: 1px solid #ccc;
+  padding: 8px;
+  text-align: center;
+}
+th { background: #004aad; color: white; }
+
+.delete-btn {
+  background: #dc3545;
+}
+.delete-btn:hover {
+  background: #b52a37;
+}
+
+.success { background: #d4edda; padding: 1rem; margin-top: 1rem; }
+.error { background: #f8d7da; padding: 1rem; margin-top: 1rem; }
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <h1>Udinus Satria Sport Center</h1>
+  <p>Sistem Booking Lapangan</p>
+</div>
+
+<div class="navbar">
+  <a href="#">Home</a>
+  <a href="#">Booking</a>
+  <a href="#" class="right">Login</a>
+</div>
+
+<main>
+
+<!-- LOGIN -->
+<div id="loginSection">
+  <h2>Login</h2>
+
+  <label>Username / NIM</label>
+  <input type="text" id="username">
+
+  <label>Password</label>
+  <input type="password" id="password">
+
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- BOOKING -->
+<div id="bookingSection" class="hidden">
+  <h2 id="roleTitle"></h2>
+
+  <form id="bookingForm">
+    <label>Nama Peminjam</label>
+    <input type="text" id="nama" required>
+
+    <label>Jenis Lapangan</label>
+    <select id="jenis" onchange="cekJenis()" required>
+      <option value="">-- Pilih --</option>
+      <option>Futsal</option>
+      <option>Basket</option>
+      <option>Voli</option>
+      <option>Lainnya</option>
+    </select>
+
+    <div id="lainnyaBox" class="hidden">
+      <label>Deskripsi</label>
+      <textarea id="deskripsi"></textarea>
+    </div>
+
+    <label>Tanggal</label>
+    <input type="date" id="tanggal" required>
+
+    <label>Jam Mulai</label>
+    <input type="time" id="waktu" required>
+
+    <label>Durasi</label>
+    <select id="durasi">
+      <option value="1">1 Jam</option>
+      <option value="2">2 Jam</option>
+      <option value="3">3 Jam</option>
+    </select>
+
+    <button type="submit">Booking</button>
+  </form>
+
+  <div id="message"></div>
+
+  <h2>Data Booking</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Nama</th>
+        <th>Lapangan</th>
+        <th>Tanggal</th>
+        <th>Jam</th>
+        <th id="aksiHeader" class="hidden">Aksi</th>
+      </tr>
+    </thead>
+    <tbody id="bookingTable"></tbody>
+  </table>
+</div>
+
+</main>
+
+<script>
+const mahasiswa = {
+  nim: "E11.2024.012284",
+  password: "16062005"
+};
+
+const admin = {
+  user: "admin",
+  password: "admin123"
+};
+
+let role = "";
+let bookings = JSON.parse(localStorage.getItem("bookings")) || [];
+
+// LOGIN
+function login() {
+  const user = username.value.trim();
+  const pw = password.value.trim();
+
+  if (user === mahasiswa.nim && pw === mahasiswa.password) {
+    role = "mahasiswa";
+  } else if (user === admin.user && pw === admin.password) {
+    role = "admin";
+  } else {
+    alert("Login gagal!");
+    return;
+  }
+
+  loginSection.classList.add("hidden");
+  bookingSection.classList.remove("hidden");
+  roleTitle.innerText = role === "admin" ? "Dashboard Admin" : "Form Booking Mahasiswa";
+
+  if (role === "admin") {
+    aksiHeader.classList.remove("hidden");
+  }
+
+  renderTable();
+}
+
+// CEK JENIS
+function cekJenis() {
+  lainnyaBox.classList.toggle("hidden", jenis.value !== "Lainnya");
+}
+
+// CEK BENTROK
+function isBentrok(tanggal, mulai, selesai, lapangan) {
+  return bookings.some(b =>
+    b.tanggal === tanggal &&
+    b.lapangan === lapangan &&
+    mulai < b.selesai &&
+    selesai > b.mulai
+  );
+}
+
+// SIMPAN LOCALSTORAGE
+function saveData() {
+  localStorage.setItem("bookings", JSON.stringify(bookings));
+}
+
+// TAMPILKAN DATA
+function renderTable() {
+  bookingTable.innerHTML = "";
+  bookings.forEach((b, i) => {
+    bookingTable.innerHTML += `
+      <tr>
+        <td>${b.nama}</td>
+        <td>${b.lapangan}</td>
+        <td>${b.tanggal}</td>
+        <td>${b.mulai} - ${b.selesai}</td>
+        ${role === "admin" ? `<td><button class="delete-btn" onclick="hapus(${i})">Hapus</button></td>` : ""}
+      </tr>
+    `;
+  });
+}
+
+// HAPUS (ADMIN SAJA)
+function hapus(index) {
+  if (confirm("Hapus data booking ini?")) {
+    bookings.splice(index, 1);
+    saveData();
+    renderTable();
+  }
+}
+
+// BOOKING
+bookingForm.addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  const tgl = tanggal.value;
+  const mulai = waktu.value;
+  const dur = parseInt(durasi.value);
+  const lapangan = jenis.value;
+
+  if (lapangan === "Lainnya" && deskripsi.value.trim() === "") {
+    message.innerHTML = `<div class="error">Deskripsi wajib diisi</div>`;
+    return;
+  }
+
+  const [jam, menit] = mulai.split(":").map(Number);
+  const selesai = `${String(jam + dur).padStart(2,"0")}:${menit}`;
+
+  if (isBentrok(tgl, mulai, selesai, lapangan)) {
+    message.innerHTML = `<div class="error">❌ Jadwal bertabrakan</div>`;
+    return;
+  }
+
+  bookings.push({ nama: nama.value, lapangan, tanggal: tgl, mulai, selesai });
+  saveData();
+  renderTable();
+
+  message.innerHTML = `<div class="success">✅ Booking berhasil</div>`;
+  this.reset();
+  lainnyaBox.classList.add("hidden");
+});
+</script>
+
+</body>
+</html>
